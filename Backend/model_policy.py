@@ -1,4 +1,12 @@
+import os
+
 from .processors.image_processor import get_available_ocr_models
+
+
+# Optional: OCR_ENGINE=paddleocr (or doctr, tesseract, easyocr, rapidocr) runs only that
+# engine instead of racing every installed one. Unset keeps the multi-engine race.
+# Digital PDFs and DOCX are still read directly (no OCR), whatever this is set to.
+forced_ocr_engine = os.environ.get("OCR_ENGINE", "").strip().lower()
 
 
 digital_pdf_extractors = ["pypdf", "pymupdf", "pdfminer", "pdfplumber"]
@@ -17,6 +25,14 @@ document_engine_preferences = {
 
 def get_available_models_in_policy_order(policy_models):
     available_models = set(get_available_ocr_models())
+
+    if forced_ocr_engine:
+        if forced_ocr_engine not in available_models:
+            raise RuntimeError(
+                f"OCR_ENGINE={forced_ocr_engine} is not installed. Available: {sorted(available_models)}"
+            )
+        return [forced_ocr_engine]
+
     return [model_name for model_name in policy_models if model_name in available_models]
 
 
